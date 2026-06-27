@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sahel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sahel}                                                            
+      POSTGRES_USER: ${POSTGRES_USER:-sahel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sahel}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sahel-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+      timeout: 3s
+      retries: 20
+
+  # Optional admin UI for reviewers / candidates.
+  # Bring it up with: docker compose --profile tools up -d
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: sahel-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@local.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["tools"]
+
+volumes:
+  sahel-pg-data:

@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// A family/profile allowed to book the home.
+/// `id` matches the app profile slug (e.g. profile-1).
+model Booker {
+  id           String    @id
+  name         String
+  password     String
+  profileColor String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+/// One booking submission — who booked and when they submitted it.
+model Booking {
+  id               String       @id @default(cuid())
+  bookerId         String
+  booker           Booker       @relation(fields: [bookerId], references: [id])
+  bookEntireChalet Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  dates            BookedDate[]
+
+  @@index([bookerId])
+  @@index([createdAt])
+}
+
+/// A single calendar day reserved at the vacation home.
+/// Each date can only be booked once.
+model BookedDate {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+
+  @@unique([date])
+  @@index([bookingId])
+}
